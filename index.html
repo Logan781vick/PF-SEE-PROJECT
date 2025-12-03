@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Phone Check-In Tracker — Multicolor</title>
+  <style>
+    /* ---------- Reset & base ---------- */
+    :root{
+      --bg: linear-gradient(135deg,#ff9a9e 0%, #fad0c4 25%, #fbc2eb 50%, #a18cd1 75%, #f6d365 100%);
+      --card: rgba(255,255,255,0.9);
+      --glass: rgba(255,255,255,0.6);
+      --accent: #2b2b2b;
+      --radius: 16px;
+      --shadow: 0 8px 24px rgba(0,0,0,0.12);
+      font-family: 'Segoe UI', Roboto, system-ui, -apple-system, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0}
+    body{
+      background: var(--bg);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+
+    /* ---------- App container ---------- */
+    .app{
+      width:100%;
+      max-width:920px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,255,255,0.88));
+      border-radius:22px;
+      box-shadow: var(--shadow);
+      padding:22px;
+      position:relative;
+      overflow:hidden;
+    }
+
+    /* playful floating shapes */
+    .shape{position:absolute;border-radius:50%;opacity:0.18}
+    .s1{width:220px;height:220px;left:-40px;top:-60px;background:radial-gradient(circle at 30% 30%, #ffd3a5, #ff9a9e)}
+    .s2{width:160px;height:160px;right:-40px;bottom:-40px;background:radial-gradient(circle at 30% 30%, #c3ffd6, #a1c4fd)}
+    .s3{width:100px;height:100px;left:20%;bottom:60px;background:radial-gradient(circle at 30% 30%, #f3e7ff, #a18cd1)}
+
+    header{display:flex;gap:12px;align-items:center}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,#fff4, #fff7);display:flex;align-items:center;justify-content:center;font-weight:700}
+    h1{font-size:20px;margin:0;color:var(--accent)}
+    p.lead{margin:6px 0 0;font-size:13px;color:rgba(0,0,0,0.55)}
+
+    /* ---------- Form ---------- */
+    .form{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+    .field{flex:1 1 220px;min-width:180px}
+    input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(0,0,0,0.08);outline:none;font-size:14px;background:var(--glass);}
+    input:focus{box-shadow:0 6px 18px rgba(0,0,0,0.06);border-color:rgba(0,0,0,0.12)}
+
+    .actions{display:flex;gap:10px;align-items:center}
+    .btn{padding:10px 14px;border-radius:12px;border:0;cursor:pointer;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,0.06)}
+    .btn-checkin{background:linear-gradient(90deg,#ff9a9e,#fad0c4)}
+    .btn-export{background:linear-gradient(90deg,#c3ffd6,#a1c4fd)}
+    .btn-clear{background:linear-gradient(90deg,#f6d365,#fda085)}
+
+    /* ---------- List card ---------- */
+    .card{margin-top:18px;background:var(--card);border-radius:14px;padding:14px}
+    .meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .count{font-weight:700;color:var(--accent)}
+    .list{display:flex;flex-direction:column;gap:10px}
+
+    .item{display:flex;align-items:center;justify-content:space-between;padding:10px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.82));box-shadow:inset 0 -6px 14px rgba(0,0,0,0.02)}
+    .left{display:flex;gap:12px;align-items:center}
+    .avatar{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;color:white}
+    .av1{background:linear-gradient(135deg,#ff9a9e,#fbc2eb)}
+    .av2{background:linear-gradient(135deg,#a1c4fd,#c2e9fb)}
+    .av3{background:linear-gradient(135deg,#c3ffd6,#a1c4fd)}
+    .info{line-height:1}
+    .name{font-weight:700}
+    .phone{font-size:13px;color:rgba(0,0,0,0.55)}
+
+    .controls{display:flex;gap:8px;align-items:center}
+    .btn-small{padding:8px 10px;border-radius:10px;border:0;cursor:pointer;font-weight:600}
+    .remove{background:linear-gradient(90deg,#ffecd2,#fcb69f)}
+
+    /* small screens */
+    @media (max-width:520px){
+      .form{flex-direction:column}
+      .actions{flex-wrap:wrap}
+    }
+
+    /* subtle micro animation */
+    .btn:active{transform:translateY(1px)}
+    .item{transition:transform .18s ease,opacity .22s ease}
+    .item.removing{transform:translateX(24px) rotate(-2deg);opacity:0}
+
+    footer{font-size:12px;color:rgba(0,0,0,0.5);margin-top:12px;text-align:right}
+
+  </style>
+</head>
+<body>
+  <div class="app" role="application" aria-labelledby="appTitle">
+    <div class="shape s1"></div>
+    <div class="shape s2"></div>
+    <div class="shape s3"></div>
+
+    <header>
+      <div class="logo" aria-hidden="true">📲</div>
+      <div>
+        <h1 id="appTitle">Phone Check-In Tracker</h1>
+        <p class="lead">Multicolor playful theme — enter phone number (required) and name (optional)</p>
+      </div>
+    </header>
+
+    <form id="checkinForm" class="form" onsubmit="return false;" aria-describedby="formHelp">
+      <div class="field">
+        <label for="phone" class="sr-only">Phone number</label>
+        <input id="phone" type="tel" placeholder="Phone number (required) e.g. 0712345678" inputmode="tel" autocomplete="tel" required />
+      </div>
+
+      <div class="field">
+        <label for="name" class="sr-only">Name (optional)</label>
+        <input id="name" type="text" placeholder="Name (optional)" autocomplete="name" />
+      </div>
+
+      <div class="actions">
+        <button id="checkinBtn" class="btn btn-checkin" title="Check in" aria-label="Check in">Check In</button>
+        <button id="exportBtn" class="btn btn-export" title="Export list" aria-label="Export list">Export CSV</button>
+        <button id="clearBtn" class="btn btn-clear" title="Clear all" aria-label="Clear all">Clear All</button>
+      </div>
+    </form>
+
+    <div class="card" aria-live="polite">
+      <div class="meta">
+        <div class="count">Present: <span id="count">0</span></div>
+        <div id="lastAction" style="font-size:13px;color:rgba(0,0,0,0.45)">No actions yet</div>
+      </div>
+
+      <div class="list" id="list"></div>
+
+      <footer>Tip: ask users to type their own number. Numbers are stored locally in your browser only.</footer>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Utilities ----------
+    const qs = sel => document.querySelector(sel);
+    const qsa = sel => Array.from(document.querySelectorAll(sel));
+
+    // DOM
+    const phoneInput = qs('#phone');
+    const nameInput = qs('#name');
+    const checkinBtn = qs('#checkinBtn');
+    const listEl = qs('#list');
+    const countEl = qs('#count');
+    const lastAction = qs('#lastAction');
+    const exportBtn = qs('#exportBtn');
+    const clearBtn = qs('#clearBtn');
+
+    // storage key
+    const STORAGE_KEY = 'phone_checkin_v1_multicolor';
+
+    // load entries from storage
+    let entries = loadFromStorage();
+    render();
+
+    // ---------- Events ----------
+    checkinBtn.addEventListener('click', handleCheckin);
+    exportBtn.addEventListener('click', handleExport);
+    clearBtn.addEventListener('click', handleClear);
+
+    phoneInput.addEventListener('keypress', (e)=>{ if(e.key==='Enter') handleCheckin(); });
+
+    // ---------- Functions ----------
+    function handleCheckin(){
+      const phoneRaw = phoneInput.value.trim();
+      const nameRaw = nameInput.value.trim();
+      const phone = normalizePhone(phoneRaw);
+      const name = nameRaw || 'No Name';
+
+      if(!phone){
+        flash('Please enter a valid phone number');
+        phoneInput.focus();
+        return;
+      }
+
+      // prevent duplicates
+      if(entries.some(en => en.phone === phone)){
+        flash('This phone number is already checked in');
+        phoneInput.select();
+        return;
+      }
+
+      const now = new Date();
+      const entry = { id: uid(), phone, name, time: now.toISOString() };
+      entries.unshift(entry); // newest on top
+      saveToStorage(entries);
+      render();
+      phoneInput.value = '';
+      nameInput.value = '';
+      phoneInput.focus();
+      lastAction.textContent = `Checked in ${displayName(entry)} at ${formatTime(now)}`;
+    }
+
+    function handleRemove(id){
+      const item = entries.find(e => e.id === id);
+      if(!item) return;
+      // animation
+      const node = qs(`[data-id="${id}"]`);
+      if(node){ node.classList.add('removing'); }
+      setTimeout(()=>{
+        entries = entries.filter(e => e.id !== id);
+        saveToStorage(entries);
+        render();
+        lastAction.textContent = `Removed ${displayName(item)}`;
+      },220);
+    }
+
+    function handleExport(){
+      if(entries.length===0){ flash('No entries to export'); return; }
+      const csv = toCSV(entries);
+      const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `phone_checkin_${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      lastAction.textContent = `Exported ${entries.length} entries`;
+    }
+
+    function handleClear(){
+      if(!confirm('Clear ALL checked-in numbers from this browser? This cannot be undone.')) return;
+      entries = [];
+      saveToStorage(entries);
+      render();
+      lastAction.textContent = 'Cleared all entries';
+    }
+
+    function render(){
+      countEl.textContent = entries.length;
+      listEl.innerHTML = entries.map((e,i)=>{
+        return `
+          <div class="item" data-id="${e.id}">
+            <div class="left">
+              <div class="avatar ${pickAvatarClass(i)}">${initials(e.name,e.phone)}</div>
+              <div class="info">
+                <div class="name">${escapeHtml(e.name)}</div>
+                <div class="phone">${escapeHtml(e.phone)} • ${formatTime(new Date(e.time))}</div>
+              </div>
+            </div>
+            <div class="controls">
+              <button class="btn-small remove" onclick="handleRemove('${e.id}')" aria-label="Remove ${escapeHtml(e.phone)}">Remove</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ---------- Helpers ----------
+    function uid(){ return Math.random().toString(36).slice(2,10); }
+
+    function initials(name, phone){
+      if(!name || name==='No Name') return phone.slice(-4);
+      const parts = name.split(' ').filter(Boolean);
+      return parts.slice(0,2).map(p=>p[0].toUpperCase()).join('');
+    }
+
+    function pickAvatarClass(i){
+      const classes = ['av1','av2','av3'];
+      return classes[i % classes.length];
+    }
+
+    function formatTime(d){
+      try{
+        return d.toLocaleString();
+      }catch(e){
+        return d.toISOString();
+      }
+    }
+
+    function displayName(e){ return e.name && e.name!=='No Name' ? `${e.name} — ${e.phone}` : e.phone; }
+
+    function flash(msg){
+      const prev = lastAction.textContent;
+      lastAction.textContent = msg;
+      setTimeout(()=>{ lastAction.textContent = prev; },2200);
+    }
+
+    function escapeHtml(str){ return String(str||'').replace(/[&<>\"]/g, s=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[s])); }
+
+    function normalizePhone(raw){
+      // basic normalization: remove spaces, dashes, parentheses. Keep + if present.
+      if(!raw) return '';
+      const cleaned = raw.replace(/[\s\-()]/g,'');
+      // require at least 6 digits (very loose) and only numbers or leading +
+      if(/^\+?\d{6,15}$/.test(cleaned)) return cleaned;
+      return '';
+    }
+
+    function toCSV(arr){
+      const header = ['id','name','phone','time'];
+      const lines = arr.map(e=> header.map(h=>`"${String(e[h]||'').replace(/"/g,'""') }"`).join(','));
+      return [header.join(','), ...lines].join('\n');
+    }
+
+    function saveToStorage(data){
+      try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }catch(e){ console.warn('Could not save to storage',e); }
+    }
+
+    function loadFromStorage(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if(!raw) return [];
+        const parsed = JSON.parse(raw);
+        if(Array.isArray(parsed)) return parsed;
+        return [];
+      }catch(e){ return []; }
+    }
+
+    // expose remove handler for inline onclick
+    window.handleRemove = handleRemove;
+
+  </script>
+</body>
+</html>
